@@ -142,7 +142,7 @@ namespace TheOtherRoles.Modules
                                 int impsMax = CustomOptionHolder.impostorRolesCountMax.getSelection();
                                 int impsMin = CustomOptionHolder.impostorRolesCountMin.getSelection();
                                 if (impsMin > impsMax) impsMin = impsMax;
-                                int impsLeft = pickOrder.Where(x => Helpers.playerById(x).Data.Role.IsImpostor).Count();
+                                int impsLeft = pickOrder.Where(x => isImpostorById(x)).Count();
                                 int imps100 = roleData.impSettings.Where(x => x.Value == 10).Count();
                                 if (imps100 > impsMax) imps100 = impsMax;
                                 int imps100Picked = alreadyPicked.Where(x => roleData.impSettings.GetValueSafe(x) == 10).Count();
@@ -174,7 +174,7 @@ namespace TheOtherRoles.Modules
                                 bool allowAnyNeutral = false;
                                 if (neutralsPicked >= neutralsMax && roleInfo.isNeutral) continue;
                                 // More neutrals needed? Then no more crewmates! This takes precedence over crew roles set to 100%!
-                                var crewmatesLeft = pickOrder.Count - pickOrder.Where(x => Helpers.playerById(x).Data.Role.IsImpostor).Count();
+                                var crewmatesLeft = pickOrder.Count - pickOrder.Where(x => isImpostorById(x)).Count();
 
                                 if (crewmatesLeft <= neutralsMin - neutralsPicked && !roleInfo.isNeutral) {
                                     continue;
@@ -415,6 +415,12 @@ namespace TheOtherRoles.Modules
             {
                 pickOrder.Add(reader.ReadByte());
             }
+        }
+
+        // left/disconnected players are not in AllPlayerControls anymore and playerId would be null
+        private static bool isImpostorById(byte playerId)
+        {
+            return Helpers.playerById(playerId)?.Data?.Role?.IsImpostor == true;
         }
 
         class PatchedEnumerator() : IEnumerable
