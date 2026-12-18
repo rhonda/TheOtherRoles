@@ -142,7 +142,7 @@ namespace TheOtherRoles.Modules
                                 int impsMax = CustomOptionHolder.impostorRolesCountMax.getSelection();
                                 int impsMin = CustomOptionHolder.impostorRolesCountMin.getSelection();
                                 if (impsMin > impsMax) impsMin = impsMax;
-                                int impsLeft = pickOrder.Where(x => Helpers.playerById(x).Data.Role.IsImpostor).Count();
+                                int impsLeft = pickOrder.Where(x => isImpostorById(x)).Count();
                                 int imps100 = roleData.impSettings.Where(x => x.Value == 10).Count();
                                 if (imps100 > impsMax) imps100 = impsMax;
                                 int imps100Picked = alreadyPicked.Where(x => roleData.impSettings.GetValueSafe(x) == 10).Count();
@@ -174,7 +174,7 @@ namespace TheOtherRoles.Modules
                                 bool allowAnyNeutral = false;
                                 if (neutralsPicked >= neutralsMax && roleInfo.isNeutral) continue;
                                 // More neutrals needed? Then no more crewmates! This takes precedence over crew roles set to 100%!
-                                var crewmatesLeft = pickOrder.Count - pickOrder.Where(x => Helpers.playerById(x).Data.Role.IsImpostor).Count();
+                                var crewmatesLeft = pickOrder.Count - pickOrder.Where(x => isImpostorById(x)).Count();
 
                                 if (crewmatesLeft <= neutralsMin - neutralsPicked && !roleInfo.isNeutral) {
                                     continue;
@@ -327,13 +327,29 @@ namespace TheOtherRoles.Modules
         public static void receivePick(byte playerId, byte roleId)
         {
             if (!isEnabled) return;
-            RPCProcedure.setRole(roleId, playerId);
+
+            // We ignore picks from players that already picked, otherwise they
+            // might receive multiple roles and alreadyPicked ends up wrong
+            if (!pickOrder.Contains(playerId))
+            {
+                TheOtherRolesPlugin.Logger.LogWarning($"Draft Mode: Ignored pick of role {roleId} from player {playerId}, player already picked or is not in the pick order.");
+                return;
+            }
+
+	    // Update draft state first before setRole's potential exception,
+	    // to avoid players stuck in their turn and potentially select
+	    // multiple times after set
+            pickOrder.Remove(playerId);
             alreadyPicked.Add(roleId);
+            timer = 0;
+            picked = true;
             try
             {
-                pickOrder.Remove(playerId);
-                timer = 0;
-                picked = true;                
+                RPCProcedure.setRole(roleId, playerId);
+            }
+            catch (Exception e) { TheOtherRolesPlugin.Logger.LogError(e); }
+            try
+            {
                 RoleInfo roleInfo = RoleInfo.allRoleInfos.First(x => (byte)x.roleId == roleId);
                 string roleString = Helpers.cs(roleInfo.color, roleInfo.name);
                 int roleLength = roleInfo.name.Length;  // Not used for now, but stores the amount of charactes of the roleString.
@@ -359,19 +375,23 @@ namespace TheOtherRoles.Modules
 
         public static void sendPick(byte RoleId)
         {
+            // Only pick when it is our turn. Destroy() only takes effect at the end of the frame,
+            // so further clicks (or the timeout pick) could otherwise send more picks.
+            if (pickOrder.Count == 0 || pickOrder[0] != PlayerControl.LocalPlayer.PlayerId) return;
+
+            // destroy all the buttons first, so nothing below can leave them clickable:
+            foreach (var button in buttons)
+            {
+                button?.gameObject?.Destroy();
+            }
+            buttons.Clear();
+
             SoundEffectsManager.stop("timeMasterShield");
             MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.DraftModePick, SendOption.Reliable, -1);
             writer.Write(PlayerControl.LocalPlayer.PlayerId);
             writer.Write(RoleId);
             AmongUsClient.Instance.FinishRpcImmediately(writer);
             receivePick(PlayerControl.LocalPlayer.PlayerId, RoleId);
-
-            // destroy all the buttons:
-            foreach (var button in buttons)
-            {
-                button?.gameObject?.Destroy();
-            }
-            buttons.Clear();
         }
 
 
@@ -394,6 +414,33 @@ namespace TheOtherRoles.Modules
             for (int i = 0; i < amount; i++)
             {
                 pickOrder.Add(reader.ReadByte());
+            }
+        }
+
+        // left/disconnected players are not in AllPlayerControls anymore and playerId would be null
+        private static bool isImpostorById(byte playerId)
+        {
+            return Helpers.playerById(playerId)?.Data?.Role?.IsImpostor == true;
+        }
+
+        // Disconnects/leaves during draft might result in never sending a
+        // pick, which can result in endless waiting.  All clients get the
+        // leave information so they can remove the player locally.
+        // Intentionally remove - not wasting any roles :)
+        [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
+        class PlayerLeftPatch
+        {
+            public static void Prefix([HarmonyArgument(0)] InnerNet.ClientData data)
+            {
+                if (!isRunning || data?.Character == null) return;
+                byte playerId = data.Character.PlayerId;
+                int index = pickOrder.IndexOf(playerId);
+                if (index < 0) return;
+
+                pickOrder.RemoveAt(index);
+                // If the current picker left, the next player gets the full time to choose
+                if (index == 0) timer = 0;
+                TheOtherRolesPlugin.Logger.LogInfo($"Draft Mode: Player {playerId} left during the draft and was removed from the pick order.");
             }
         }
 
