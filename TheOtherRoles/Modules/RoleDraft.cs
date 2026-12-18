@@ -327,13 +327,29 @@ namespace TheOtherRoles.Modules
         public static void receivePick(byte playerId, byte roleId)
         {
             if (!isEnabled) return;
-            RPCProcedure.setRole(roleId, playerId);
+
+            // We ignore picks from players that already picked, otherwise they
+            // might receive multiple roles and alreadyPicked ends up wrong
+            if (!pickOrder.Contains(playerId))
+            {
+                TheOtherRolesPlugin.Logger.LogWarning($"Draft Mode: Ignored pick of role {roleId} from player {playerId}, player already picked or is not in the pick order.");
+                return;
+            }
+
+	    // Update draft state first before setRole's potential exception,
+	    // to avoid players stuck in their turn and potentially select
+	    // multiple times after set
+            pickOrder.Remove(playerId);
             alreadyPicked.Add(roleId);
+            timer = 0;
+            picked = true;
             try
             {
-                pickOrder.Remove(playerId);
-                timer = 0;
-                picked = true;                
+                RPCProcedure.setRole(roleId, playerId);
+            }
+            catch (Exception e) { TheOtherRolesPlugin.Logger.LogError(e); }
+            try
+            {
                 RoleInfo roleInfo = RoleInfo.allRoleInfos.First(x => (byte)x.roleId == roleId);
                 string roleString = Helpers.cs(roleInfo.color, roleInfo.name);
                 int roleLength = roleInfo.name.Length;  // Not used for now, but stores the amount of charactes of the roleString.
@@ -359,19 +375,23 @@ namespace TheOtherRoles.Modules
 
         public static void sendPick(byte RoleId)
         {
+            // Only pick when it is our turn. Destroy() only takes effect at the end of the frame,
+            // so further clicks (or the timeout pick) could otherwise send more picks.
+            if (pickOrder.Count == 0 || pickOrder[0] != PlayerControl.LocalPlayer.PlayerId) return;
+
+            // destroy all the buttons first, so nothing below can leave them clickable:
+            foreach (var button in buttons)
+            {
+                button?.gameObject?.Destroy();
+            }
+            buttons.Clear();
+
             SoundEffectsManager.stop("timeMasterShield");
             MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.DraftModePick, SendOption.Reliable, -1);
             writer.Write(PlayerControl.LocalPlayer.PlayerId);
             writer.Write(RoleId);
             AmongUsClient.Instance.FinishRpcImmediately(writer);
             receivePick(PlayerControl.LocalPlayer.PlayerId, RoleId);
-
-            // destroy all the buttons:
-            foreach (var button in buttons)
-            {
-                button?.gameObject?.Destroy();
-            }
-            buttons.Clear();
         }
 
 
