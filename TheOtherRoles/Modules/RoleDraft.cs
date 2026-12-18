@@ -423,6 +423,27 @@ namespace TheOtherRoles.Modules
             return Helpers.playerById(playerId)?.Data?.Role?.IsImpostor == true;
         }
 
+        // Disconnects/leaves during draft might result in never sending a
+        // pick, which can result in endless waiting.  All clients get the
+        // leave information so they can remove the player locally.
+        // Intentionally remove - not wasting any roles :)
+        [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
+        class PlayerLeftPatch
+        {
+            public static void Prefix([HarmonyArgument(0)] InnerNet.ClientData data)
+            {
+                if (!isRunning || data?.Character == null) return;
+                byte playerId = data.Character.PlayerId;
+                int index = pickOrder.IndexOf(playerId);
+                if (index < 0) return;
+
+                pickOrder.RemoveAt(index);
+                // If the current picker left, the next player gets the full time to choose
+                if (index == 0) timer = 0;
+                TheOtherRolesPlugin.Logger.LogInfo($"Draft Mode: Player {playerId} left during the draft and was removed from the pick order.");
+            }
+        }
+
         class PatchedEnumerator() : IEnumerable
         {
             public IEnumerator enumerator;
