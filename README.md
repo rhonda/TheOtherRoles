@@ -137,6 +137,31 @@ The [Role Assignment](#role-assignment) section explains how the roles are being
 <details>
   <summary>Click to show the Changelog</summary>
   
+**Version 4.8.0.5**
+
+- Feature: Adding an option that the Prosecutor can't guess their client. It is
+  on by default, which is a change in behavior, but the better default.
+- Bugfix: A future version marker in the settings.amogus file won't make the
+  game hang endlessly anymore. You will lose the new vanilla options, but you
+  won't lose the other settings anymore, and the game starts completely.
+
+**Version 4.8.0.4**
+
+- Bugfix: Lawyer and Prosecutor now correctly block each other.
+- Bugfix: Block multiple role select during draft mode.
+- Bugfix: Player leaving during the draft mode won't make the counter run
+  endlessly into negative numbers anymore.
+
+**Version 4.8.0.3**
+
+- Bugfix: now all options get hidden when the corresponding role is set to 0%
+- Bugfix: Lawyer and Prosecutor are now blocking each other when selected
+  (*Sidenote*: the fix was incomplete)
+
+**Version 4.8.0.1**
+
+- Bugfix: snitch now also sees the host in the message when they are evil.
+
 **Version 4.8.0**
 - Added an optional Role Draft mode, where players can select their role out of some roles that are shown to them.
 - Added a new option to allow the medic to shift the medic shield as well - no more invincible medics.
@@ -1488,6 +1513,7 @@ How the Lawyer wins:
 |----------|:-------------:|
 | Lawyer Spawn Chance | -
 | Chance That The Lawyer Is Prosecutor | -
+| Prosecutor Can't Guess Their Client | -
 | Lawyer/Prosecutor Vision | Pursuer has normal vision
 | Lawyer/Prosecutor Knows Target Role | -
 | Lawyer/Prosecutor Can Call Emergency Meeting | -
@@ -1507,6 +1533,8 @@ If the Prosecutor's client dies, the Prosecutor changes their role and becomes t
 - The Prosecutor's role settings are shared with the Lawyer settings.
 - If the client disconnects, the Prosecutor will also turn into the Pursuer.
 - The Prosecutor needs to figure out the role of their client depending on the options.
+- Also depending on the options the Prosecutor can't guess the client which is
+  on by default.
 - The tasks only count, if the Prosecutor gets promoted to Pursuer.
 - If the Prosecutor dies before their client, they will lose all their tasks and will get the overview immediately.
 

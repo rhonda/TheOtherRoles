@@ -619,6 +619,7 @@ namespace TheOtherRoles.Patches {
                     PlayerVoteArea playerVoteArea = __instance.playerStates[i];
                     if (playerVoteArea.AmDead || playerVoteArea.TargetPlayerId == PlayerControl.LocalPlayer.PlayerId) continue;
                     if (PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer == Eraser.eraser && Eraser.alreadyErased.Contains(playerVoteArea.TargetPlayerId)) continue;
+                    if (Lawyer.prosecutorCantGuessClient && Lawyer.isProsecutor && Lawyer.target != null && PlayerControl.LocalPlayer == Lawyer.lawyer && playerVoteArea.TargetPlayerId == Lawyer.target.PlayerId) continue;
                     if (PlayerControl.LocalPlayer != null && !Helpers.isEvil(PlayerControl.LocalPlayer) && playerCompleted < HandleGuesser.tasksToUnlock) continue;
 
                     GameObject template = playerVoteArea.Buttons.transform.Find("CancelButton").gameObject;

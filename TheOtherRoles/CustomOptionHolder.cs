@@ -239,6 +239,7 @@ namespace TheOtherRoles {
         public static CustomOption lawyerTargetCanBeJester;
         public static CustomOption lawyerVision;
         public static CustomOption lawyerKnowsRole;
+        public static CustomOption prosecutorCantGuessClient;
         public static CustomOption lawyerCanCallEmergency;
         public static CustomOption pursuerCooldown;
         public static CustomOption pursuerBlanksNumber;
@@ -573,6 +574,7 @@ namespace TheOtherRoles {
 
             lawyerSpawnRate = CustomOption.Create(350, Types.Neutral, cs(Lawyer.color, "Lawyer"), rates, null, true);
             lawyerIsProsecutorChance = CustomOption.Create(358, Types.Neutral, "Chance That The Lawyer Is Prosecutor", rates, lawyerSpawnRate);
+            prosecutorCantGuessClient = CustomOption.Create(359, Types.Neutral, "Prosecutor Can't Guess Their Client", true, lawyerIsProsecutorChance);
             lawyerVision = CustomOption.Create(354, Types.Neutral, "Vision", 1f, 0.25f, 3f, 0.25f, lawyerSpawnRate);
             lawyerKnowsRole = CustomOption.Create(355, Types.Neutral, "Lawyer/Prosecutor Knows Target Role", false, lawyerSpawnRate);
             lawyerCanCallEmergency = CustomOption.Create(352, Types.Neutral, "Lawyer/Prosecutor Can Call Emergency Meeting", true, lawyerSpawnRate);

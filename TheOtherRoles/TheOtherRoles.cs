@@ -1540,6 +1540,7 @@ namespace TheOtherRoles
 
         public static float vision = 1f;
         public static bool lawyerKnowsRole = false;
+        public static bool prosecutorCantGuessClient = false;
         public static bool targetCanBeJester = false;
         public static bool targetWasGuessed = false;
 
@@ -1559,6 +1560,7 @@ namespace TheOtherRoles
             triggerProsecutorWin = false;
             vision = CustomOptionHolder.lawyerVision.getFloat();
             lawyerKnowsRole = CustomOptionHolder.lawyerKnowsRole.getBool();
+            prosecutorCantGuessClient = CustomOptionHolder.prosecutorCantGuessClient.getBool();
             targetCanBeJester = CustomOptionHolder.lawyerTargetCanBeJester.getBool();
             canCallEmergency = CustomOptionHolder.lawyerCanCallEmergency.getBool();
         }
